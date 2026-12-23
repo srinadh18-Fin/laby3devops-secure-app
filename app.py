@@ -5,7 +5,7 @@ app = Flask(__name__)
 
 # Deliberate fake secret for GHAS Secret Scanning (do NOT use real credentials)
 AWS_ACCESS_KEY_ID = "AKIAQ3Z7X9M2P4K8L6N2"
-AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+AWS_SECRET_ACCESS_KEY = "1azHsoAxGe997n0Yx4l/DwqwcaJMe94fjFDmSBvT"
 
 @app.route("/user")
 def get_user():
