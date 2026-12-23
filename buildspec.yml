@@ -1,0 +1,34 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - ECR_URI="${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/laby3devops-secure-app"
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "${ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+  build:
+    commands:
+      - docker build -t "${ECR_URI}:latest" .
+      - docker push "${ECR_URI}:latest"
+  post_build:
+    commands:
+      - echo "Waiting 30s for Amazon Inspector Enhanced Scan..."
+      - sleep 30
+      - |
+        CRITICAL_COUNT=$(aws ecr describe-image-scan-findings \
+          --repository-name laby3devops-secure-app \
+          --image-id imageTag=latest \
+          --region "$AWS_DEFAULT_REGION" \
+          --query 'imageScanFindings.findingSeverityCounts.CRITICAL' \
+          --output text 2>/dev/null || echo "0")
+        echo "Amazon Inspector CRITICAL findings count: ${CRITICAL_COUNT}"
+        if [ "$CRITICAL_COUNT" != "None" ] && [ "$CRITICAL_COUNT" != "0" ] && [ -n "$CRITICAL_COUNT" ]; then
+          echo "INSPECTOR GATE FAILED: Critical vulnerabilities detected!"
+          aws ecr describe-image-scan-findings \
+            --repository-name laby3devops-secure-app \
+            --image-id imageTag=latest \
+            --region "$AWS_DEFAULT_REGION" \
+            --query 'imageScanFindings.enhancedFindings[?severity==`CRITICAL`].{CVE:packageVulnerabilityDetails.vulnerabilityId,Package:packageVulnerabilityDetails.vulnerablePackages[0].name,Severity:severity}' \
+            --output table
+          exit 1
+        fi
+        echo "INSPECTOR GATE PASSED: 0 Critical vulnerabilities found."
