@@ -19,3 +19,4 @@ def get_user():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8080)
+SLACK_WEBHOOK = "https://hooks.slack.com/services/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"
